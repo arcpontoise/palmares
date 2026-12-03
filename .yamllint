@@ -13,3 +13,5 @@ rules:
 ignore: |
   site/
   .venv/
+  .cache_ffta/
+  imports/

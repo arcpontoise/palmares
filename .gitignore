@@ -4,3 +4,8 @@ __pycache__
 .venv
 # site/ est reconstruit par GitHub Actions (ou en local via generer_site.py)
 site/
+# Relevés déposés (JSON du bookmarklet, pages enregistrées) et fichiers générés
+imports/
+liste_travail.yaml
+bookmarklet/installer.html
+bookmarklet/palmares_ffta.user.js

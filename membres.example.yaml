@@ -1,11 +1,9 @@
 ---
-# Liste des archers de la Cie Archers de Pontoise à interroger, par saison
-# (générée depuis licences_complet.csv : tous les licenciés du club par saison).
-
-archers_par_saison:
-  '2026':
-  - nom: DOE John
-    licence: 1234567A
+# Réglages du palmarès. Les licenciés sont dans membres/<saison>.yaml, un
+# fichier par saison, sous la forme :
+#
+#   - nom: DOE John
+#     licence: 1234567A
 
 grands_concours_mots_cles:
   - "championnat de france"
@@ -22,3 +20,20 @@ grands_concours_mots_cles:
 # toujours retenus, même si leur nom n'est qu'une ville.
 grands_concours_exclusions:
   - "(s[ée]lectif|qualificatif)s?\\s+((au|aux|pour\\s+les?)\\s+)?championnats?\\s+de\\s+france"
+
+# Liste de travail (liste_travail.yaml) : palmarès à consulter à la main.
+# Clé optionnelle, valeurs par défaut ci-dessous.
+releves:
+  # Saison en cours et saison close depuis moins de delai_cloture_jours :
+  # nouvelle consultation quand le dernier relevé a au moins ce nombre de jours.
+  frequence_jours: 7
+  # Délai après le 31 août pendant lequel les résultats de la saison écoulée
+  # peuvent encore arriver ; un relevé fait après ce délai est définitif.
+  delai_cloture_jours: 30
+  # Saison en cours, déduite de la date du jour si absente (la saison N va du
+  # 1er septembre N-1 au 31 août N).
+  # saison_en_cours: "2027"
+  # Dossiers où le navigateur enregistre les JSON de l'assistant ou du
+  # bookmarklet (LICENCE_SAISON.json) : ils sont importés directement.
+  dossiers_telechargement:
+    - "~/Téléchargements"

@@ -1449,7 +1449,7 @@ def page_apropos(mots_cles: list[str], exclusions: list[str], nb_lignes: int) ->
 <h1>À propos et méthode</h1>
 <p>Ces pages sont générées automatiquement à partir des palmarès individuels de l'extranet
 FFTA ({nb_lignes} lignes de résultats) pour les archers du club listés dans
-<code>membres.yaml</code>.</p>
+<code>membres/</code> (un fichier par saison).</p>
 <h2>Règles de comptage</h2>
 <ul>
 <li><b>Participation</b> : un archer et un concours (date + nom). Les classements scratch et de
