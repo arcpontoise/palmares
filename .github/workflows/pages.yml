@@ -10,6 +10,7 @@ on:
     paths:
       - detail_pontoise.csv
       - membres.yaml
+      - membres/**
       - palmares_national.yaml
       - generer_site.py
       - assets/**
