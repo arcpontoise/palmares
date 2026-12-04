@@ -750,6 +750,7 @@ def page(
 </main>
 <footer class="site gabarit"><p>Palmarès issu de l'extranet FFTA – généré le {date.today():%d/%m/%Y}.
 Voir <a href="{racine}a-propos.html">la méthode de calcul</a> –
+<a href="https://arcpontoise.fr/plan-du-site/">Plan du site</a> –
 <a href="https://arcpontoise.fr/mentions-legales/">Mentions légales</a>.</p>
 <p><button type="button" class="stats-refus" data-stats-refus hidden></button></p></footer>
 <script src="{racine}site.js"></script>
