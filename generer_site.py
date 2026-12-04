@@ -18,6 +18,7 @@ Pages produites dans le dossier de sortie (``site/`` par défaut) :
     distinctions.html     badges et écussons que les scores permettent de demander
     national.html         palmarès national (palmares_national.yaml, saisi à la main)
     a-propos.html         méthode de calcul
+    recherche.json        pages générales pour la recherche commune (charte)
 
 Règles de comptage : plusieurs lignes d'un même archer pour un même
 concours (classement scratch + classement de catégorie) comptent pour une
@@ -29,6 +30,7 @@ from __future__ import annotations
 import argparse
 import csv
 import html as html_lib
+import json
 import logging
 import os
 import re
@@ -46,6 +48,9 @@ logger = logging.getLogger("generer_site")
 ASSETS = Path(__file__).parent / "assets"  # insignes des distinctions, stats.js
 # Shared visual identity (colours, fonts, logo), loaded directly by every page
 CHARTE = os.environ.get("CHARTE_URL", "https://charte.arcpontoise.fr").rstrip("/")
+
+# Public address of the site, for the absolute links of recherche.json
+PALMARES_URL = os.environ.get("PALMARES_URL", "https://arcpontoise.fr/palmares").rstrip("/")
 
 CLUB = "Compagnie d'archers de Pontoise"
 MEDAILLES = {1: "🥇", 2: "🥈", 3: "🥉"}
@@ -1512,6 +1517,85 @@ par niveau).</p>
 """
 
 
+# --- Recherche commune -----------------------------------------------------
+
+# General pages only, with a written summary: the archers are found through
+# their directory, so the pages full of names give no text to the index
+PAGES_RECHERCHE = [
+    (
+        "index.html",
+        "Palmarès",
+        "Vue d'ensemble des résultats en compétition de la compagnie : chiffres clés, graphiques, saisons.",
+    ),
+    (
+        "archers/index.html",
+        "Les archers",
+        "Annuaire des archers de la compagnie : carrière, médailles et meilleurs scores de chacun.",
+    ),
+    (
+        "grands-concours.html",
+        "Grands concours",
+        "Podiums des championnats de France, régionaux et départementaux et des grands concours, année par année.",
+    ),
+    (
+        "records.html",
+        "Records",
+        "Archers les plus médaillés et meilleurs scores de la compagnie, discipline par discipline.",
+    ),
+    (
+        "distinctions.html",
+        "Distinctions",
+        "Badges et écussons de la FFTA que les scores des archers permettent de demander.",
+    ),
+    (
+        "national.html",
+        "Palmarès national",
+        "Podiums et classements de la compagnie aux championnats de France depuis 1993, en individuel et par équipe.",
+    ),
+]
+TAILLE_TEXTE_INDEX = 6000
+
+
+def texte_main(contenu_html: str) -> str:
+    """Plain text of the <main> of a generated page, for the search index."""
+    debut, fin = contenu_html.find("<main"), contenu_html.rfind("</main>")
+    corps = contenu_html[debut:fin] if debut != -1 and fin != -1 else ""
+    corps = re.sub(r"<(script|style|template)\b.*?</\1>", " ", corps, flags=re.S)
+    corps = re.sub(r"<p class=.fil.>.*?</p>", " ", corps, flags=re.S)
+    texte = html_lib.unescape(re.sub(r"<[^>]+>", " ", corps))
+    texte = re.sub(r"\s+", " ", texte).strip()
+    # Spaces left by removed tags before a comma, a full stop or a parenthesis
+    texte = re.sub(r" ([,.)])", r"\1", texte)
+    if len(texte) <= TAILLE_TEXTE_INDEX:
+        return texte
+    return texte[:TAILLE_TEXTE_INDEX].rsplit(" ", 1)[0]
+
+
+def index_recherche(saisons: list[str], apropos_html: str) -> str:
+    """recherche.json: the general pages of the palmarès for the shared search
+    (charte); no archer page, and the method page is the only full text."""
+
+    def entree(chemin: str, titre: str, resume: str, texte: str = "") -> dict[str, str]:
+        adresse = f"{PALMARES_URL}/{chemin.removesuffix('index.html')}"
+        return {"titre": titre, "adresse": adresse, "rubrique": "Palmarès", "resume": resume, "texte": texte}
+
+    pages = [entree(chemin, titre, resume) for chemin, titre, resume in PAGES_RECHERCHE]
+    pages += [
+        entree(f"saisons/{s}.html", f"Saison {s}", f"Podiums et résultats de la compagnie pendant la saison {s}.")
+        for s in saisons
+    ]
+    pages.append(
+        entree(
+            "a-propos.html",
+            "À propos du palmarès",
+            "Méthode de calcul du palmarès : sources, règles de comptage, barèmes des distinctions.",
+            texte_main(apropos_html),
+        )
+    )
+    donnees = {"version": 1, "site": "Palmarès", "adresse": PALMARES_URL + "/", "pages": pages}
+    return json.dumps(donnees, ensure_ascii=False, separators=(",", ":")) + "\n"
+
+
 # --- Orchestration ---------------------------------------------------------
 
 
@@ -1543,9 +1627,10 @@ def generer_site(
     (sortie / "saisons").mkdir(parents=True, exist_ok=True)
     (sortie / "archers").mkdir(exist_ok=True)
 
-    def ecrire(chemin: str, titre: str, corps: str, profondeur: int, actif: str, stats_attributs: str = "") -> None:
+    def ecrire(chemin: str, titre: str, corps: str, profondeur: int, actif: str, stats_attributs: str = "") -> str:
         html = page(titre, corps, profondeur, actif, saisons, stats_attributs)
         (sortie / chemin).write_text(html, encoding="utf-8")
+        return html
 
     # An archer's page: its name (title) and licence number (address) stay
     # out of the audience statistics, every archer counts as one same page
@@ -1567,7 +1652,8 @@ def generer_site(
     ecrire("records.html", "Records", page_records(epreuves, par_archer), 0, "records")
     ecrire("distinctions.html", "Distinctions", page_distinctions(par_archer, saisons), 0, "distinctions")
     ecrire("national.html", "Palmarès national", page_national(national or []), 0, "national")
-    ecrire("a-propos.html", "À propos", page_apropos(mots_cles, exclusions, len(rows)), 0, "apropos")
+    apropos = ecrire("a-propos.html", "À propos", page_apropos(mots_cles, exclusions, len(rows)), 0, "apropos")
+    (sortie / "recherche.json").write_text(index_recherche(saisons, apropos), encoding="utf-8")
     logger.info(
         "Site généré dans %s : %d saisons, %d archers, %d participations",
         sortie,
