@@ -313,6 +313,16 @@ fiches d'archers sont toutes enregistrées sous le même titre (« Fiche d'un
 archer ») et la même adresse (`archers/fiche.html`) : ni nom ni numéro de
 licence n'arrive dans les statistiques.
 
+### Recherche
+
+La génération écrit aussi `recherche.json`, lu par la recherche commune du
+bandeau (charte). Il ne liste que les pages générales (accueil, annuaire,
+grands concours, records, distinctions, palmarès national, saisons, à propos)
+avec un résumé écrit dans `PAGES_RECHERCHE` : aucune fiche d'archer, et seule
+la page « À propos » y figure avec son texte, les autres pages étant surtout
+des listes de noms. L'adresse publique vient de `PALMARES_URL`
+(`https://arcpontoise.fr/palmares` par défaut).
+
 ## Notes techniques
 
 - Page *Consulter un palmarès* : le titre `h5.mxgt` (« Palmarès de NOM
